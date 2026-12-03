@@ -21,3 +21,10 @@ export const CONFIG = {
 
 export const ACK_RATE_ALERT_THRESHOLD = 0.7;
 export const DISCONNECT_ALERT_PER_HOUR = 3;
+
+export const OVERLOAD_DEFAULTS = {
+  RATE_TIER: (process.env.OVERLOAD_RATE_TIER ?? 'slow') as 'slow' | 'medium' | 'fast',
+  ENABLED_EMITTERS: (process.env.OVERLOAD_EMITTERS ?? 'reaction').split(',') as Array<'reaction' | 'send-delete' | 'edit-churn'>,
+  DURATION_MS: num(process.env.OVERLOAD_DURATION_MS, 0),
+  MAX_TOTAL_BYTES: num(process.env.OVERLOAD_MAX_BYTES, 0),
+} as const;
