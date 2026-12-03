@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../config.js';
 import { buildApiRouter } from './api.js';
+import { buildOverloadRouter } from './overload-api.js';
 import { wireSocketIO } from './ws.js';
 import { AccountManager } from '../wa/manager.js';
 
