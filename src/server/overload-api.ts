@@ -39,10 +39,7 @@ export function buildOverloadRouter(manager: AccountManager) {
     for (const acc of allAccounts) {
       const st = manager.getStatus(acc.id);
       if (st.status === 'open') {
-        activeCampaign.rotation_.addSlot(acc.id, () => {
-          const rt = (manager as any).runtimes?.get(acc.id);
-          return rt?.account?.sock ?? null;
-        });
+        activeCampaign.rotation_.addSlot(acc.id, () => manager.getSocket(acc.id));
         wired++;
       }
     }
