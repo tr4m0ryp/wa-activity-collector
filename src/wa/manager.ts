@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import type { WASocket } from '@whiskeysockets/baileys';
 import { Account } from './account.js';
 import { TargetScheduler } from './scheduler.js';
 import * as repos from '../db/repos.js';
@@ -10,6 +11,11 @@ interface Runtime {
 
 export class AccountManager extends EventEmitter {
   private runtimes = new Map<number, Runtime>();
+
+  getSocket(accountId: number): WASocket | null {
+    const rt = this.runtimes.get(accountId);
+    return rt?.account?.sock ?? null;
+  }
 
   async startAll() {
     const all = repos.accounts.list().filter((a) => a.active === 1);
