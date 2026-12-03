@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WA Activity Collector</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/overload.css">
 </head>
 <body>
   <header>
@@ -21,6 +22,91 @@
   <main>
     <div id="accounts-container"></div>
     <div id="empty-state" class="empty">No accounts yet. Click "+ account" to pair your first WhatsApp session.</div>
+
+    <div id="overload-panel" class="overload-panel">
+      <div class="overload-head">
+        <h2>Overload Campaign</h2>
+        <span id="overload-status-pill" class="status-pill">stopped</span>
+      </div>
+
+      <div id="overload-config" class="overload-config">
+        <div class="overload-row">
+          <div class="field">
+            <label>Target JID</label>
+            <input id="ol-target" type="text" placeholder="31612345678@s.whatsapp.net">
+          </div>
+          <div class="field">
+            <label>Rate Tier</label>
+            <select id="ol-rate">
+              <option value="slow">slow (2/s)</option>
+              <option value="medium" selected>medium (5/s)</option>
+              <option value="fast">fast (10/s)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Duration (min)</label>
+            <input id="ol-duration" type="number" value="30" min="1" max="1440" style="width:80px;">
+          </div>
+        </div>
+
+        <div class="overload-row">
+          <div class="field">
+            <label>Emitter Types</label>
+            <div class="emitter-checks">
+              <label class="check-label">
+                <input type="checkbox" id="ol-em-reaction" value="reaction" checked>
+                <span>reaction</span>
+                <span class="check-desc">~350 B/write, orphaned reactions</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="ol-em-send-delete" value="send-delete">
+                <span>send-delete</span>
+                <span class="check-desc">~60 KB/cycle, send + delete</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="ol-em-edit-churn" value="edit-churn">
+                <span>edit-churn</span>
+                <span class="check-desc">~240 KB/cycle, edit history</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="overload-actions">
+          <button id="ol-start">Start Campaign</button>
+          <button id="ol-stop" class="danger" disabled>Stop</button>
+        </div>
+      </div>
+
+      <div id="overload-metrics" class="overload-metrics hidden">
+        <div class="metric-grid">
+          <div class="metric-box">
+            <span class="metric-label">Messages Sent</span>
+            <span class="metric-value" id="ol-m-msgs">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Bytes Sent (est.)</span>
+            <span class="metric-value" id="ol-m-bytes">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Rate</span>
+            <span class="metric-value" id="ol-m-rate">0/s</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Throttles</span>
+            <span class="metric-value" id="ol-m-throttles">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Senders Active</span>
+            <span class="metric-value" id="ol-m-senders">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Elapsed</span>
+            <span class="metric-value" id="ol-m-elapsed">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <div id="modal" class="modal hidden">
@@ -32,5 +118,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/app.js"></script>
+  <script src="/overload.js"></script>
 </body>
 </html>

@@ -1,0 +1,93 @@
+/* Overload Campaign Panel */
+.overload-panel {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 16px;
+}
+.overload-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.overload-head h2 { margin: 0; font-size: 15px; }
+
+.overload-config {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.overload-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.overload-row .field { min-width: 160px; }
+.overload-row .field input,
+.overload-row .field select { width: 100%; }
+
+.emitter-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.check-label input[type="checkbox"] {
+  accent-color: #238636;
+  width: 14px;
+  height: 14px;
+}
+.check-desc {
+  color: #8b949e;
+  font-size: 11px;
+}
+
+.overload-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.overload-metrics {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #21262d;
+}
+.overload-metrics.hidden { display: none; }
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.metric-box {
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.metric-label {
+  font-size: 11px;
+  color: #8b949e;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.metric-value {
+  font-size: 18px;
+  font-weight: 600;
+  font-family: ui-monospace, monospace;
+}
+
+.status-pill.running { background: #238636; color: white; }
+.status-pill.stopped { background: #6e7681; }
