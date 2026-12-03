@@ -68,6 +68,36 @@ const migrations: Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'overload campaigns',
+    sql: `
+      CREATE TABLE overload_campaigns (
+        id INTEGER PRIMARY KEY,
+        target_jid TEXT NOT NULL,
+        rate_tier TEXT NOT NULL,
+        started_at_ms INTEGER NOT NULL,
+        ended_at_ms INTEGER,
+        total_sent INTEGER NOT NULL DEFAULT 0,
+        total_bytes INTEGER NOT NULL DEFAULT 0,
+        throttle_events INTEGER NOT NULL DEFAULT 0
+      );
+
+      CREATE INDEX ix_overload_campaigns_target ON overload_campaigns(target_jid, started_at_ms);
+
+      CREATE TABLE overload_events (
+        id INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES overload_campaigns(id) ON DELETE CASCADE,
+        emitter_type TEXT NOT NULL,
+        bytes_estimate INTEGER NOT NULL,
+        success INTEGER NOT NULL,
+        account_id INTEGER NOT NULL,
+        sent_at_ms INTEGER NOT NULL
+      );
+
+      CREATE INDEX ix_overload_events_campaign ON overload_events(campaign_id, sent_at_ms);
+    `,
+  },
 ];
 
 export function runMigrations(db: Database) {
