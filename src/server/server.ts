@@ -16,6 +16,7 @@ export function startServer(manager: AccountManager) {
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api', buildApiRouter(manager));
+  app.use('/api/overload', buildOverloadRouter(manager));
 
   const uiDir = path.resolve(__dirname, '..', '..', 'ui');
   app.use(express.static(uiDir));
