@@ -38,6 +38,7 @@ export interface CampaignStatus {
   totalBytes: number;
   throttleEvents: number;
   rateAchieved: number;
+  activeSenders: number;
   byType: Record<EmitterType, { sent: number; bytes: number; errors: number }>;
 }
 
