@@ -7,20 +7,54 @@ import * as repos from '../db/repos.js';
 
 let activeCampaign: OverloadCampaign | null = null;
 
+function findConnectedAccountId(manager: AccountManager): number | null {
+  for (const acc of repos.accounts.list()) {
+    if (acc.active === 1 && manager.getStatus(acc.id).status === 'open') return acc.id;
+  }
+  return null;
+}
+
 export function buildOverloadRouter(manager: AccountManager) {
   const r = Router();
 
-  r.post('/start', (req, res) => {
+  r.post('/resolve', async (req, res) => {
+    const raw = (req.body?.raw_number ?? '').trim();
+    if (!raw) { res.status(400).json({ error: 'raw_number required' }); return; }
+    const accId = findConnectedAccountId(manager);
+    if (!accId) { res.status(400).json({ error: 'no connected account to resolve with' }); return; }
+    const jid = await manager.resolveJid(accId, raw);
+    if (!jid) { res.status(400).json({ error: 'number not on WhatsApp or resolution failed' }); return; }
+    res.json({ jid });
+  });
+
+  r.post('/start', async (req, res) => {
     if (activeCampaign?.status().running) {
       res.status(409).json({ error: 'campaign already running', status: activeCampaign.status() });
       return;
     }
 
     const body = req.body ?? {};
-    const targetJid = body.target_jid as string;
-    if (!targetJid) {
-      res.status(400).json({ error: 'target_jid required' });
+    let targetJid = (body.target_jid ?? '').trim() as string;
+    const rawNumber = (body.raw_number ?? '').trim() as string;
+
+    if (!targetJid && !rawNumber) {
+      res.status(400).json({ error: 'target_jid or raw_number required' });
       return;
+    }
+
+    // Auto-resolve bare phone number to JID
+    if (!targetJid && rawNumber) {
+      const accId = findConnectedAccountId(manager);
+      if (!accId) {
+        res.status(400).json({ error: 'no connected account to resolve number' });
+        return;
+      }
+      const resolved = await manager.resolveJid(accId, rawNumber);
+      if (!resolved) {
+        res.status(400).json({ error: 'number not on WhatsApp or resolution failed' });
+        return;
+      }
+      targetJid = resolved;
     }
 
     const config: CampaignConfig = {
@@ -33,7 +67,6 @@ export function buildOverloadRouter(manager: AccountManager) {
 
     activeCampaign = new OverloadCampaign(config);
 
-    // wire all connected accounts as sender slots
     const allAccounts = repos.accounts.list().filter((a) => a.active === 1);
     let wired = 0;
     for (const acc of allAccounts) {
@@ -51,7 +84,7 @@ export function buildOverloadRouter(manager: AccountManager) {
     }
 
     activeCampaign.start();
-    res.json({ ok: true, senders: wired, config });
+    res.json({ ok: true, senders: wired, config, resolvedJid: targetJid });
   });
 
   r.post('/stop', (_req, res) => {
