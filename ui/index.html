@@ -3,110 +3,164 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WA Activity Collector</title>
+  <title>WA Storage Overload PoC</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/overload.css">
 </head>
 <body>
   <header>
-    <h1>WA Activity Collector</h1>
-    <div id="stats" class="stats">
-      <span><b id="stat-accounts">0</b> accounts</span>
-      <span><b id="stat-targets">0</b> targets</span>
-      <span><b id="stat-probes">0</b> probes/hr</span>
-      <span>ack rate <b id="stat-ackrate">--</b></span>
+    <div class="header-left">
+      <h1>WA Storage Overload PoC</h1>
+      <span class="header-subtitle">Bug Bounty Security Research</span>
     </div>
-    <button id="btn-add-account">+ account</button>
+    <div class="header-indicators">
+      <div class="indicator" id="ind-db">
+        <span class="ind-dot"></span>
+        <span class="ind-label">DB</span>
+        <span class="ind-value" id="ind-db-size">--</span>
+      </div>
+      <div class="indicator" id="ind-wal">
+        <span class="ind-dot"></span>
+        <span class="ind-label">WAL</span>
+        <span class="ind-value" id="ind-wal-size">--</span>
+      </div>
+      <div class="indicator" id="ind-accounts">
+        <span class="ind-dot"></span>
+        <span class="ind-label">Accounts</span>
+        <span class="ind-value" id="ind-acc-count">0</span>
+      </div>
+      <div class="indicator" id="ind-rate">
+        <span class="ind-dot"></span>
+        <span class="ind-label">Ack Rate</span>
+        <span class="ind-value" id="ind-ack-rate">--</span>
+      </div>
+    </div>
   </header>
 
+  <nav class="tab-bar">
+    <button class="tab active" data-tab="campaign">Campaign</button>
+    <button class="tab" data-tab="accounts">Accounts</button>
+    <button class="tab" data-tab="analytics">Analytics</button>
+  </nav>
+
   <main>
-    <div id="accounts-container"></div>
-    <div id="empty-state" class="empty">No accounts yet. Click "+ account" to pair your first WhatsApp session.</div>
-
-    <div id="overload-panel" class="overload-panel">
-      <div class="overload-head">
-        <h2>Overload Campaign</h2>
-        <span id="overload-status-pill" class="status-pill">stopped</span>
-      </div>
-
-      <div id="overload-config" class="overload-config">
-        <div class="overload-row">
-          <div class="field">
-            <label>Target JID</label>
-            <input id="ol-target" type="text" placeholder="31612345678@s.whatsapp.net">
-          </div>
-          <div class="field">
-            <label>Rate Tier</label>
-            <select id="ol-rate">
-              <option value="slow">slow (2/s)</option>
-              <option value="medium" selected>medium (5/s)</option>
-              <option value="fast">fast (10/s)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Duration (min)</label>
-            <input id="ol-duration" type="number" value="30" min="1" max="1440" style="width:80px;">
-          </div>
+    <!-- Campaign Tab -->
+    <section id="tab-campaign" class="tab-content active">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Overload Campaign</h2>
+          <span id="campaign-pill" class="pill stopped">stopped</span>
         </div>
 
-        <div class="overload-row">
-          <div class="field">
-            <label>Emitter Types</label>
-            <div class="emitter-checks">
-              <label class="check-label">
-                <input type="checkbox" id="ol-em-reaction" value="reaction" checked>
-                <span>reaction</span>
-                <span class="check-desc">~350 B/write, orphaned reactions</span>
-              </label>
-              <label class="check-label">
-                <input type="checkbox" id="ol-em-send-delete" value="send-delete">
-                <span>send-delete</span>
-                <span class="check-desc">~60 KB/cycle, send + delete</span>
-              </label>
-              <label class="check-label">
-                <input type="checkbox" id="ol-em-edit-churn" value="edit-churn">
-                <span>edit-churn</span>
-                <span class="check-desc">~240 KB/cycle, edit history</span>
-              </label>
+        <div class="campaign-config" id="campaign-config">
+          <div class="form-row">
+            <div class="field grow">
+              <label>Target Phone Number</label>
+              <input id="ol-target" type="text" placeholder="e.g. 31612345678 (bare number, no @)">
+              <span class="field-hint" id="ol-resolved-hint"></span>
+            </div>
+            <div class="field">
+              <label>Rate Tier</label>
+              <select id="ol-rate">
+                <option value="slow">slow (2/s per slot)</option>
+                <option value="medium" selected>medium (5/s per slot)</option>
+                <option value="fast">fast (10/s per slot)</option>
+              </select>
+            </div>
+            <div class="field" style="width:100px">
+              <label>Duration (min)</label>
+              <input id="ol-duration" type="number" value="30" min="1" max="1440">
             </div>
           </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Emitter Types</label>
+              <div class="check-group">
+                <label class="check-label">
+                  <input type="checkbox" id="ol-em-reaction" value="reaction" checked>
+                  <span>reaction</span>
+                  <span class="dim">~350 B/write, orphaned reactions</span>
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" id="ol-em-send-delete" value="send-delete">
+                  <span>send-delete</span>
+                  <span class="dim">~60 KB/cycle, send + delete pair</span>
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" id="ol-em-edit-churn" value="edit-churn">
+                  <span>edit-churn</span>
+                  <span class="dim">~240 KB/cycle, edit history bloat</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="ol-start" class="btn-primary">Start Campaign</button>
+            <button id="ol-stop" class="btn-danger" disabled>Stop</button>
+          </div>
         </div>
 
-        <div class="overload-actions">
-          <button id="ol-start">Start Campaign</button>
-          <button id="ol-stop" class="danger" disabled>Stop</button>
+        <div id="campaign-live" class="metrics-grid hidden">
+          <div class="metric-card">
+            <span class="metric-title">Messages Sent</span>
+            <span class="metric-num" id="ol-m-msgs">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Bytes Sent</span>
+            <span class="metric-num" id="ol-m-bytes">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Effective Rate</span>
+            <span class="metric-num" id="ol-m-rate">0/s</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Throttles</span>
+            <span class="metric-num" id="ol-m-throttles">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Active Senders</span>
+            <span class="metric-num" id="ol-m-senders">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Elapsed</span>
+            <span class="metric-num" id="ol-m-elapsed">--</span>
+          </div>
         </div>
       </div>
 
-      <div id="overload-metrics" class="overload-metrics hidden">
-        <div class="metric-grid">
-          <div class="metric-box">
-            <span class="metric-label">Messages Sent</span>
-            <span class="metric-value" id="ol-m-msgs">0</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Bytes Sent (est.)</span>
-            <span class="metric-value" id="ol-m-bytes">0</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Rate</span>
-            <span class="metric-value" id="ol-m-rate">0/s</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Throttles</span>
-            <span class="metric-value" id="ol-m-throttles">0</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Senders Active</span>
-            <span class="metric-value" id="ol-m-senders">0</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Elapsed</span>
-            <span class="metric-value" id="ol-m-elapsed">--</span>
-          </div>
-        </div>
+      <div class="panel" id="campaign-history-panel">
+        <h2>Campaign History</h2>
+        <div id="campaign-history"></div>
       </div>
-    </div>
+    </section>
+
+    <!-- Accounts Tab -->
+    <section id="tab-accounts" class="tab-content">
+      <div class="panel-toolbar">
+        <button id="btn-add-account" class="btn-primary">+ Add Account</button>
+      </div>
+      <div id="accounts-container"></div>
+      <div id="empty-state" class="empty-state">No accounts yet. Add one to pair a WhatsApp session.</div>
+    </section>
+
+    <!-- Analytics Tab -->
+    <section id="tab-analytics" class="tab-content">
+      <div class="panel">
+        <h2>Database Health</h2>
+        <div id="db-health" class="metrics-grid"></div>
+      </div>
+      <div class="panel">
+        <h2>Storage Growth</h2>
+        <p class="dim" id="storage-growth-hint">Shows cumulative bytes written to target device via overload campaigns.</p>
+        <div id="storage-growth-chart"></div>
+      </div>
+      <div class="panel">
+        <h2>Probe Health</h2>
+        <p class="dim">Ack rate and RTT over time. A sudden drop in ack rate or spike in RTT after a campaign indicates target-side resource pressure.</p>
+        <div id="probe-health-chart"></div>
+      </div>
+    </section>
   </main>
 
   <div id="modal" class="modal hidden">
@@ -119,5 +173,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/app.js"></script>
   <script src="/overload.js"></script>
+  <script src="/analytics.js"></script>
 </body>
 </html>
