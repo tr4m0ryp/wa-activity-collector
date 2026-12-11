@@ -1,0 +1,105 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - heading "WA Storage Overload PoC" [level=1] [ref=e4]
+      - generic [ref=e5]: Bug Bounty Security Research
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e9]: DB
+        - generic [ref=e10]: 320.0 KB
+      - generic [ref=e11]:
+        - generic [ref=e13]: WAL
+        - generic [ref=e14]: 0 B
+      - generic [ref=e15]:
+        - generic [ref=e17]: Accounts
+        - generic [ref=e18]: "1"
+      - generic [ref=e19]:
+        - generic [ref=e21]: Ack Rate
+        - generic [ref=e22]: "--"
+  - navigation [ref=e23]:
+    - button "Campaign" [ref=e24] [cursor=pointer]
+    - button "Accounts" [ref=e25] [cursor=pointer]
+    - button "Analytics" [ref=e26] [cursor=pointer]
+  - main [ref=e27]:
+    - generic [ref=e28]:
+      - generic [ref=e29]:
+        - generic [ref=e30]:
+          - heading "Overload Campaign" [level=2] [ref=e31]
+          - generic [ref=e32]: stopped
+        - generic [ref=e33]:
+          - generic [ref=e34]:
+            - generic [ref=e35]:
+              - generic [ref=e36]: Target Phone Number
+              - textbox "e.g. 31612345678 (bare number, no @)" [ref=e37]
+            - generic [ref=e39]:
+              - generic [ref=e40]: Rate Tier
+              - combobox [ref=e41]:
+                - option "slow (2/s per slot)"
+                - option "medium (5/s per slot)" [selected]
+                - option "fast (10/s per slot)"
+            - generic [ref=e42]:
+              - generic [ref=e43]: Duration (min)
+              - spinbutton [ref=e44]: "30"
+          - generic [ref=e46]:
+            - generic [ref=e47]: Emitter Types
+            - generic [ref=e48]:
+              - generic [ref=e49] [cursor=pointer]:
+                - checkbox "reaction ~350 B/write, orphaned reactions" [checked] [ref=e50]
+                - generic [ref=e51]: reaction
+                - generic [ref=e52]: ~350 B/write, orphaned reactions
+              - generic [ref=e53] [cursor=pointer]:
+                - checkbox "send-delete ~60 KB/cycle, send + delete pair" [ref=e54]
+                - generic [ref=e55]: send-delete
+                - generic [ref=e56]: ~60 KB/cycle, send + delete pair
+              - generic [ref=e57] [cursor=pointer]:
+                - checkbox "edit-churn ~240 KB/cycle, edit history bloat" [ref=e58]
+                - generic [ref=e59]: edit-churn
+                - generic [ref=e60]: ~240 KB/cycle, edit history bloat
+          - generic [ref=e61]:
+            - button "Start Campaign" [ref=e62] [cursor=pointer]
+            - button "Stop" [disabled] [ref=e63]
+      - generic [ref=e64]:
+        - heading "Campaign History" [level=2] [ref=e65]
+        - table [ref=e67]:
+          - rowgroup [ref=e68]:
+            - row [ref=e69]:
+              - columnheader "started" [ref=e70]
+              - columnheader "target" [ref=e71]
+              - columnheader "rate" [ref=e72]
+              - columnheader "sent" [ref=e73]
+              - columnheader "bytes" [ref=e74]
+              - columnheader "throttles" [ref=e75]
+              - columnheader "duration" [ref=e76]
+          - rowgroup [ref=e77]:
+            - row [ref=e78]:
+              - cell "12/11/2026, 9:03:54 AM" [ref=e79]
+              - cell "31643664505@s.whatsapp.net" [ref=e80]
+              - cell "medium" [ref=e81]
+              - cell "1,581" [ref=e82]
+              - cell "540.4 KB" [ref=e83]
+              - cell "0" [ref=e84]
+              - cell "running" [ref=e85]
+            - row [ref=e86]:
+              - cell "12/11/2026, 9:03:01 AM" [ref=e87]
+              - cell "31643664505@s.whatsapp.net" [ref=e88]
+              - cell "medium" [ref=e89]
+              - cell "257" [ref=e90]
+              - cell "87.8 KB" [ref=e91]
+              - cell "0" [ref=e92]
+              - cell "51s" [ref=e93]
+            - row [ref=e94]:
+              - cell "12/11/2026, 8:52:00 AM" [ref=e95]
+              - cell "31643664505" [ref=e96]
+              - cell "medium" [ref=e97]
+              - cell "3,299" [ref=e98]
+              - cell "0 B" [ref=e99]
+              - cell "0" [ref=e100]
+              - cell "11m 0s" [ref=e101]
+            - row [ref=e102]:
+              - cell "12/11/2026, 8:51:30 AM" [ref=e103]
+              - cell "31643664505" [ref=e104]
+              - cell "fast" [ref=e105]
+              - cell "269" [ref=e106]
+              - cell "0 B" [ref=e107]
+              - cell "0" [ref=e108]
+              - cell "27s" [ref=e109]
