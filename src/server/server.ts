@@ -18,6 +18,7 @@ export function startServer(manager: AccountManager) {
 
   app.use('/api', buildApiRouter(manager));
   app.use('/api/overload', buildOverloadRouter(manager));
+  app.use('/api/analytics', buildAnalyticsRouter());
 
   const uiDir = path.resolve(__dirname, '..', '..', 'ui');
   app.use(express.static(uiDir));
