@@ -73,6 +73,7 @@ export class MetricsCollector {
   private totalSent = 0;
   private totalBytes = 0;
   private throttleEvents = 0;
+  activeSenders = 0;
   private byType: Record<EmitterType, { sent: number; bytes: number; errors: number }>;
 
   constructor(private campaignId: number) {
