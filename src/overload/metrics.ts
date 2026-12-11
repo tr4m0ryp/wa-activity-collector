@@ -110,7 +110,7 @@ export class MetricsCollector {
       throttleEvents: this.throttleEvents,
       // $r = N / (t / 1000)$
       rateAchieved: elapsed > 0 ? this.totalSent / (elapsed / 1000) : 0,
-      activeSenders: this.rotation.slotCount,
+      activeSenders: this.activeSenders,
       byType: { ...this.byType },
     };
   }
