@@ -1,5 +1,5 @@
-/* Overload campaign UI controller */
 (function () {
+  const { fetchJSON, fmtSize } = window.waApp;
   const $ = (id) => document.getElementById(id);
 
   const els = {
@@ -8,35 +8,24 @@
     duration: $('ol-duration'),
     start: $('ol-start'),
     stop: $('ol-stop'),
-    pill: $('overload-status-pill'),
-    metrics: $('overload-metrics'),
+    pill: $('campaign-pill'),
+    live: $('campaign-live'),
+    hint: $('ol-resolved-hint'),
     mMsgs: $('ol-m-msgs'),
     mBytes: $('ol-m-bytes'),
     mRate: $('ol-m-rate'),
     mThrottles: $('ol-m-throttles'),
     mSenders: $('ol-m-senders'),
     mElapsed: $('ol-m-elapsed'),
+    history: $('campaign-history'),
   };
 
   const emitterIds = ['ol-em-reaction', 'ol-em-send-delete', 'ol-em-edit-churn'];
+  function getEmitters() { return emitterIds.filter((id) => $(id).checked).map((id) => $(id).value); }
 
-  function getSelectedEmitters() {
-    return emitterIds
-      .filter((id) => $(id).checked)
-      .map((id) => $(id).value);
-  }
-
-  function fmtBytes(n) {
-    if (n < 1024) return n + ' B';
-    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-    return (n / (1024 * 1024)).toFixed(1) + ' MB';
-  }
-
-  function fmtDuration(ms) {
+  function fmtDur(ms) {
     if (ms == null) return '--';
-    const s = Math.floor(ms / 1000);
-    const m = Math.floor(s / 60);
-    const h = Math.floor(m / 60);
+    const s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
     if (h > 0) return `${h}h ${m % 60}m`;
     if (m > 0) return `${m}m ${s % 60}s`;
     return `${s}s`;
@@ -46,60 +35,64 @@
     els.start.disabled = running;
     els.stop.disabled = !running;
     els.pill.textContent = running ? 'running' : 'stopped';
-    els.pill.className = `status-pill ${running ? 'running' : 'stopped'}`;
-    els.metrics.classList.toggle('hidden', !running);
+    els.pill.className = `pill ${running ? 'running' : 'stopped'}`;
+    els.live.classList.toggle('hidden', !running);
   }
 
-  async function fetchOL(url, opts = {}) {
-    const res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json' },
-      ...opts,
-    });
-    return res.json();
-  }
-
-  async function pollStatus() {
-    try {
-      const s = await fetchOL('/api/overload/status');
-      if (s.running) {
-        setUI(true);
-        els.mMsgs.textContent = (s.messagesSent ?? 0).toLocaleString();
-        els.mBytes.textContent = fmtBytes(s.bytesSent ?? 0);
-        els.mRate.textContent = (s.currentRate ?? 0).toFixed(1) + '/s';
-        els.mThrottles.textContent = s.throttleEvents ?? 0;
-        els.mSenders.textContent = s.activeSenders ?? s.senders ?? '?';
-        els.mElapsed.textContent = fmtDuration(s.elapsedMs ?? null);
-      } else {
-        setUI(false);
+  /* Resolve phone number on blur to give visual feedback */
+  let resolveTimer = null;
+  els.target.addEventListener('input', () => {
+    els.hint.textContent = '';
+    clearTimeout(resolveTimer);
+    const val = els.target.value.trim();
+    if (!val || val.includes('@')) return;
+    resolveTimer = setTimeout(async () => {
+      try {
+        const r = await fetchJSON('/api/overload/resolve', {
+          method: 'POST', body: JSON.stringify({ raw_number: val }),
+        });
+        els.hint.textContent = 'Resolved: ' + r.jid;
+        els.hint.style.color = '#3fb950';
+      } catch (err) {
+        els.hint.textContent = err.message;
+        els.hint.style.color = '#f85149';
       }
-    } catch {}
-  }
+    }, 600);
+  });
 
+  /* Start campaign */
   els.start.addEventListener('click', async () => {
     const target = els.target.value.trim();
-    if (!target) { alert('Enter a target JID'); return; }
-    const emitters = getSelectedEmitters();
-    if (emitters.length === 0) { alert('Select at least one emitter type'); return; }
+    if (!target) { alert('Enter a target phone number'); return; }
+    const emitters = getEmitters();
+    if (!emitters.length) { alert('Select at least one emitter type'); return; }
 
     els.start.disabled = true;
     els.start.textContent = 'Starting...';
 
     try {
-      const res = await fetchOL('/api/overload/start', {
-        method: 'POST',
-        body: JSON.stringify({
-          target_jid: target,
-          rate_tier: els.rate.value,
-          emitters: emitters,
-          duration_ms: parseInt(els.duration.value, 10) * 60 * 1000,
-        }),
-      });
-
-      if (res.error) {
-        alert(res.error);
-        els.start.disabled = false;
+      const payload = {
+        rate_tier: els.rate.value,
+        emitters,
+        duration_ms: parseInt(els.duration.value, 10) * 60_000,
+      };
+      // Accept both bare numbers and full JIDs
+      if (target.includes('@')) {
+        payload.target_jid = target;
       } else {
+        payload.raw_number = target;
+      }
+
+      const res = await fetchJSON('/api/overload/start', {
+        method: 'POST', body: JSON.stringify(payload),
+      });
+      if (res.error) { alert(res.error); els.start.disabled = false; }
+      else {
         setUI(true);
+        if (res.resolvedJid) {
+          els.hint.textContent = 'Targeting: ' + res.resolvedJid;
+          els.hint.style.color = '#3fb950';
+        }
       }
     } catch (err) {
       alert('Failed: ' + err.message);
@@ -108,14 +101,60 @@
     els.start.textContent = 'Start Campaign';
   });
 
+  /* Stop campaign */
   els.stop.addEventListener('click', async () => {
     els.stop.disabled = true;
-    try {
-      await fetchOL('/api/overload/stop', { method: 'POST' });
-    } catch {}
+    try { await fetchJSON('/api/overload/stop', { method: 'POST' }); } catch {}
     setUI(false);
+    loadHistory();
   });
+
+  /* Poll live metrics */
+  async function pollStatus() {
+    try {
+      const s = await fetchJSON('/api/overload/status');
+      if (s.running) {
+        setUI(true);
+        els.mMsgs.textContent = (s.totalSent ?? 0).toLocaleString();
+        els.mBytes.textContent = fmtSize(s.totalBytes ?? 0);
+        els.mRate.textContent = (s.rateAchieved ?? 0).toFixed(1) + '/s';
+        els.mThrottles.textContent = s.throttleEvents ?? 0;
+        els.mSenders.textContent = s.activeSenders ?? '?';
+        els.mElapsed.textContent = fmtDur(s.elapsedMs);
+      } else {
+        setUI(false);
+      }
+    } catch {}
+  }
+
+  /* Campaign history */
+  async function loadHistory() {
+    try {
+      const rows = await fetchJSON('/api/analytics/campaign-history');
+      if (!rows.length) {
+        els.history.innerHTML = '<div class="dim">No campaigns yet.</div>';
+        return;
+      }
+      const trs = rows.map((r) => {
+        const dur = r.ended_at_ms ? fmtDur(r.ended_at_ms - r.started_at_ms) : 'running';
+        const when = new Date(r.started_at_ms).toLocaleString();
+        return `<tr>
+          <td>${when}</td>
+          <td>${window.waApp.esc(r.target_jid)}</td>
+          <td>${r.rate_tier}</td>
+          <td>${(r.total_sent ?? 0).toLocaleString()}</td>
+          <td>${fmtSize(r.total_bytes ?? 0)}</td>
+          <td>${r.throttle_events ?? 0}</td>
+          <td>${dur}</td>
+        </tr>`;
+      }).join('');
+      els.history.innerHTML = `<table class="history-table">
+        <thead><tr><th>started</th><th>target</th><th>rate</th><th>sent</th><th>bytes</th><th>throttles</th><th>duration</th></tr></thead>
+        <tbody>${trs}</tbody></table>`;
+    } catch {}
+  }
 
   setInterval(pollStatus, 2000);
   pollStatus();
+  loadHistory();
 })();
