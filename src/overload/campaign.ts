@@ -49,6 +49,7 @@ export class OverloadCampaign extends EventEmitter {
     this.running = true;
     this.campaignDbId = campaigns.insert(this.config.targetJid, this.config.rateTier);
     this.metrics = new MetricsCollector(this.campaignDbId);
+    this.metrics.activeSenders = this.rotation.slotCount;
 
     // $\Delta t = 1000 / (r \cdot N_\text{slots})$ ms per tick, where r = target Hz per slot
     const perSlotHz = RATE_HZ[this.config.rateTier];
