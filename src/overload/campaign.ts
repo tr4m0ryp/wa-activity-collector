@@ -104,6 +104,7 @@ export class OverloadCampaign extends EventEmitter {
         totalBytes: 0,
         throttleEvents: 0,
         rateAchieved: 0,
+        activeSenders: 0,
         byType: {} as any,
       };
     }
