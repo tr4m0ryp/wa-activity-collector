@@ -2,12 +2,14 @@ import type { WASocket } from '@whiskeysockets/baileys';
 
 export type EmitterType = 'reaction' | 'send-delete' | 'edit-churn';
 
-export type RateTier = 'slow' | 'medium' | 'fast';
+export type RateTier = 'slow' | 'medium' | 'fast' | 'storm' | 'max';
 
 export const RATE_HZ: Record<RateTier, number> = {
   slow: 2,
   medium: 5,
   fast: 10,
+  storm: 50,
+  max: 100,
 };
 
 export interface CampaignConfig {
